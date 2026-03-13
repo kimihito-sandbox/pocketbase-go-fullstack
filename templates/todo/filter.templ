@@ -1,8 +1,8 @@
 package todo
 
-import "github.com/pocketbase/pocketbase/core"
+import "github.com/kimihito-sandbox/pocketbase-go-fullstack/internal/models"
 
-templ Filter(categories []*core.Record, currentCategory, currentSort string, showDone bool) {
+templ Filter(categories []*models.Categories, currentCategory, currentSort string, showDone bool) {
 	<div class="flex flex-wrap gap-2 mb-4 items-center">
 		if len(categories) > 0 {
 			<select
@@ -15,7 +15,7 @@ templ Filter(categories []*core.Record, currentCategory, currentSort string, sho
 			>
 				<option value="">すべてのカテゴリ</option>
 				for _, cat := range categories {
-					<option value={ cat.Id } selected?={ currentCategory == cat.Id }>{ cat.GetString("name") }</option>
+					<option value={ cat.Id } selected?={ currentCategory == cat.Id }>{ cat.Name() }</option>
 				}
 			</select>
 		}

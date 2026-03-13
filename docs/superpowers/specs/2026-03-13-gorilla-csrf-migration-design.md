@@ -46,27 +46,31 @@ Subsequent requests:
 
 ### Middleware Scope and Ordering
 
-gorilla/csrf is **NOT applied globally**. It is scoped to the `protectedCSRF` route group, matching the current architecture:
+gorilla/csrf is **NOT applied globally**. It is scoped to the `protected` route group (all authenticated routes). gorilla/csrf automatically skips validation on safe methods (GET/HEAD/OPTIONS) while still making `csrf.Token(r)` available for template rendering. The `protectedCSRF` subgroup is removed since gorilla/csrf handles method discrimination internally.
 
 ```
 se.Router.BindFunc(auth.SessionMiddleware(sm))        // 1st: global — session lookup
   ├── authGroup (RedirectIfAuth)                       // login/register — no CSRF
   ├── POST /logout                                     // no CSRF (same as current)
-  ├── protected (RequireAuth)                          // GET routes — no CSRF needed
-  │   ├── GET /todos, GET /todos/filter, etc.
-  │   └── protectedCSRF                               // 2nd: scoped — gorilla/csrf here
-  │       ├── POST /todos
-  │       ├── PATCH /todos/{id}/toggle
-  │       ├── PUT /todos/{id}
-  │       ├── DELETE /todos/{id}
-  │       ├── POST /categories
-  │       └── DELETE /categories/{id}
+  ├── protected (RequireAuth)                          // 2nd: gorilla/csrf here
+  │   ├── GET /todos                                   // csrf.Token(r) available for templates
+  │   ├── GET /todos/filter
+  │   ├── GET /todos/{id}
+  │   ├── GET /todos/{id}/edit
+  │   ├── POST /todos                                  // CSRF validated
+  │   ├── PATCH /todos/{id}/toggle                     // CSRF validated
+  │   ├── PUT /todos/{id}                              // CSRF validated
+  │   ├── DELETE /todos/{id}                           // CSRF validated
+  │   ├── GET /categories
+  │   ├── POST /categories                             // CSRF validated
+  │   └── DELETE /categories/{id}                      // CSRF validated
 ```
 
 This ensures:
 - Login/register pages work without CSRF tokens (no authenticated session yet)
 - Logout works without CSRF (same as current behavior)
-- Only state-changing operations on authenticated routes require CSRF validation
+- GET routes can render CSRF tokens in templates via `csrf.Token(r)`
+- State-changing requests are automatically validated by gorilla/csrf
 
 ### PocketBase Adapter
 
@@ -128,7 +132,7 @@ func GorillaCSRFMiddleware(authKey []byte, isDev bool, logger *slog.Logger) func
 
 | File | Change |
 |---|---|
-| `main.go` | Load CSRF_AUTH_KEY, replace `protectedCSRF.BindFunc(auth.CSRFMiddleware)` with `protectedCSRF.BindFunc(auth.GorillaCSRFMiddleware(key, isDev, logger))`, pass `isDev` |
+| `main.go` | Load CSRF_AUTH_KEY, add `protected.BindFunc(auth.GorillaCSRFMiddleware(key, isDev, logger))`, remove `protectedCSRF` group entirely (move routes to `protected`), pass `isDev` |
 | `internal/auth/session.go` | Remove csrfToken generation from CreateSession, remove GetCSRFToken method |
 | `internal/auth/middleware.go` | Remove CSRFMiddleware function, remove csrfToken context embedding from SessionMiddleware |
 | `internal/shared/context.go` | Remove WithCSRFToken / CSRFTokenFromContext |

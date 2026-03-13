@@ -2,10 +2,10 @@ package todo
 
 import (
 	"fmt"
-	"github.com/pocketbase/pocketbase/core"
+	"github.com/kimihito-sandbox/pocketbase-go-fullstack/internal/models"
 )
 
-templ CreateForm(categories []*core.Record, csrfToken string) {
+templ CreateForm(categories []*models.Categories, csrfToken string) {
 	<form
 		hx-post="/todos"
 		hx-target="#todo-list"
@@ -26,7 +26,7 @@ templ CreateForm(categories []*core.Record, csrfToken string) {
 					<select name="category" class="select select-bordered">
 						<option value="">カテゴリ</option>
 						for _, cat := range categories {
-							<option value={ cat.Id }>{ cat.GetString("name") }</option>
+							<option value={ cat.Id }>{ cat.Name() }</option>
 						}
 					</select>
 				}
@@ -40,32 +40,32 @@ templ CreateForm(categories []*core.Record, csrfToken string) {
 	</form>
 }
 
-templ EditForm(record *core.Record, categories []*core.Record, csrfToken string) {
+templ EditForm(todo *models.Todos, categories []*models.Categories, csrfToken string) {
 	<div class="todo-item card bg-base-100 shadow-sm mb-2 border-2 border-primary">
 		<form
-			hx-put={ fmt.Sprintf("/todos/%s", record.Id) }
+			hx-put={ fmt.Sprintf("/todos/%s", todo.Id) }
 			hx-target="closest .todo-item"
 			hx-swap="outerHTML"
 			hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, csrfToken) }
 			class="card-body p-4"
 		>
 			<div class="flex gap-2">
-				<input type="text" name="title" value={ record.GetString("title") } required class="input input-bordered flex-1"/>
+				<input type="text" name="title" value={ todo.Title() } required class="input input-bordered flex-1"/>
 				<select name="priority" class="select select-bordered">
 					<option value="">優先度</option>
-					<option value="low" selected?={ record.GetString("priority") == "low" }>低</option>
-					<option value="medium" selected?={ record.GetString("priority") == "medium" }>中</option>
-					<option value="high" selected?={ record.GetString("priority") == "high" }>高</option>
+					<option value="low" selected?={ todo.GetString("priority") == "low" }>低</option>
+					<option value="medium" selected?={ todo.GetString("priority") == "medium" }>中</option>
+					<option value="high" selected?={ todo.GetString("priority") == "high" }>高</option>
 				</select>
 			</div>
 			<div class="flex gap-2 mt-2">
-				<input type="text" name="description" value={ record.GetString("description") } placeholder="説明" class="input input-bordered input-sm flex-1"/>
-				<input type="date" name="dueDate" value={ record.GetString("dueDate") } class="input input-bordered input-sm"/>
+				<input type="text" name="description" value={ todo.Description() } placeholder="説明" class="input input-bordered input-sm flex-1"/>
+				<input type="date" name="dueDate" value={ todo.GetString("dueDate") } class="input input-bordered input-sm"/>
 				if len(categories) > 0 {
 					<select name="category" class="select select-bordered select-sm">
 						<option value="">カテゴリ</option>
 						for _, cat := range categories {
-							<option value={ cat.Id } selected?={ record.GetString("category") == cat.Id }>{ cat.GetString("name") }</option>
+							<option value={ cat.Id } selected?={ todo.GetString("category") == cat.Id }>{ cat.Name() }</option>
 						}
 					</select>
 				}
@@ -75,7 +75,7 @@ templ EditForm(record *core.Record, categories []*core.Record, csrfToken string)
 				<button
 					type="button"
 					class="btn btn-ghost btn-sm"
-					hx-get={ fmt.Sprintf("/todos/%s", record.Id) }
+					hx-get={ fmt.Sprintf("/todos/%s", todo.Id) }
 					hx-target="closest .todo-item"
 					hx-swap="outerHTML"
 				>

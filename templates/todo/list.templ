@@ -3,10 +3,11 @@ package todo
 import (
 	"github.com/olivere/vite"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/kimihito-sandbox/pocketbase-go-fullstack/internal/models"
 	"github.com/kimihito-sandbox/pocketbase-go-fullstack/templates/layouts"
 )
 
-templ ListPage(viteFragment *vite.Fragment, user *core.Record, todos []*core.Record, categories []*core.Record, csrfToken, currentCategory, currentSort string, showDone bool) {
+templ ListPage(viteFragment *vite.Fragment, user *core.Record, todos []*models.Todos, categories []*models.Categories, csrfToken, currentCategory, currentSort string, showDone bool) {
 	@layouts.Base(viteFragment, "ToDo一覧") {
 		<div class="navbar bg-base-100 rounded-box shadow-sm mb-4">
 			<div class="flex-1">
