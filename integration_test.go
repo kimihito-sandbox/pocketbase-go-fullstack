@@ -9,6 +9,7 @@ import (
 
 	"github.com/kimihito-sandbox/pocketbase-go-fullstack/internal/auth"
 	"github.com/kimihito-sandbox/pocketbase-go-fullstack/internal/todo"
+	"github.com/kimihito-sandbox/pocketbase-go-fullstack/testutil"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tests"
 )
@@ -66,10 +67,7 @@ func TestFullFlow_RegisterCreateTodo(t *testing.T) {
 		t.Fatalf("failed to create session: %v", err)
 	}
 
-	csrfToken, err := sm.GetCSRFToken(token)
-	if err != nil {
-		t.Fatalf("failed to get CSRF token: %v", err)
-	}
+	csrfCookie, csrfToken := testutil.SetupCSRF(t)
 
 	// Step 3: Create a todo
 	createScenario := tests.ApiScenario{
@@ -79,7 +77,7 @@ func TestFullFlow_RegisterCreateTodo(t *testing.T) {
 		Body:   strings.NewReader("title=Integration+Test+Todo&priority=high"),
 		Headers: map[string]string{
 			"Content-Type": "application/x-www-form-urlencoded",
-			"Cookie":       "session_id=" + token,
+			"Cookie":       "session_id=" + token + "; " + csrfCookie,
 			"X-CSRF-Token": csrfToken,
 		},
 		ExpectedStatus:  200,
@@ -90,6 +88,7 @@ func TestFullFlow_RegisterCreateTodo(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.POST("/todos", todoHandlers.HandleCreate)
 		},
 	}
