@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "go-dev-mcp": {
+      "type": "stdio",
+      "command": "go",
+      "args": [
+        "tool",
+        "godevmcp",
+        "serve"
+      ],
+      "env": {}
+    }
+  }
+}
