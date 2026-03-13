@@ -2,7 +2,7 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-  cmd = "go tool templ generate && go build -o ./tmp/server ."
+  cmd = "go tool templ generate && go build -tags dev -o ./tmp/server ."
   bin = "./tmp/server serve --dev"
   delay = 1000
   include_ext = ["go", "templ"]

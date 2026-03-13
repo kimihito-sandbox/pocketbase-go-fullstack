@@ -1,7 +1,6 @@
 package main
 
 import (
-	"embed"
 	"flag"
 	"io/fs"
 	"log"
@@ -13,9 +12,6 @@ import (
 
 	"github.com/kimihito-sandbox/pocketbase-go-fullstack/templates/layouts"
 )
-
-//go:embed all:frontend/dist
-var distFS embed.FS
 
 func main() {
 	app := pocketbase.New()
