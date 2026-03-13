@@ -1,0 +1,51 @@
+package todo
+
+import "github.com/pocketbase/pocketbase/core"
+
+templ Filter(categories []*core.Record, currentCategory, currentSort string, showDone bool) {
+	<div class="flex flex-wrap gap-2 mb-4 items-center">
+		if len(categories) > 0 {
+			<select
+				name="category"
+				class="select select-bordered select-sm"
+				hx-get="/todos/filter"
+				hx-target="#todo-list"
+				hx-swap="innerHTML"
+				hx-include="[name='sort'],[name='showDone']"
+			>
+				<option value="">すべてのカテゴリ</option>
+				for _, cat := range categories {
+					<option value={ cat.Id } selected?={ currentCategory == cat.Id }>{ cat.GetString("name") }</option>
+				}
+			</select>
+		}
+		<select
+			name="sort"
+			class="select select-bordered select-sm"
+			hx-get="/todos/filter"
+			hx-target="#todo-list"
+			hx-swap="innerHTML"
+			hx-include="[name='category'],[name='showDone']"
+		>
+			<option value="created" selected?={ currentSort == "created" }>作成日</option>
+			<option value="priority" selected?={ currentSort == "priority" }>優先度</option>
+			<option value="dueDate" selected?={ currentSort == "dueDate" }>期限</option>
+		</select>
+		<label class="label cursor-pointer gap-2">
+			<span class="label-text text-sm">完了済みを表示</span>
+			<input
+				type="checkbox"
+				name="showDone"
+				value="true"
+				class="checkbox checkbox-sm"
+				if showDone {
+					checked
+				}
+				hx-get="/todos/filter"
+				hx-target="#todo-list"
+				hx-swap="innerHTML"
+				hx-include="[name='category'],[name='sort']"
+			/>
+		</label>
+	</div>
+}

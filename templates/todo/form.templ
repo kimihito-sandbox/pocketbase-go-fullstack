@@ -1,0 +1,87 @@
+package todo
+
+import (
+	"fmt"
+	"github.com/pocketbase/pocketbase/core"
+)
+
+templ CreateForm(categories []*core.Record, csrfToken string) {
+	<form
+		hx-post="/todos"
+		hx-target="#todo-list"
+		hx-swap="afterbegin"
+		hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, csrfToken) }
+		class="card bg-base-100 shadow-sm mb-4"
+	>
+		<div class="card-body p-4">
+			<div class="flex gap-2">
+				<input type="text" name="title" placeholder="新しいタスク..." required class="input input-bordered flex-1"/>
+				<select name="priority" class="select select-bordered">
+					<option value="">優先度</option>
+					<option value="low">低</option>
+					<option value="medium">中</option>
+					<option value="high">高</option>
+				</select>
+				if len(categories) > 0 {
+					<select name="category" class="select select-bordered">
+						<option value="">カテゴリ</option>
+						for _, cat := range categories {
+							<option value={ cat.Id }>{ cat.GetString("name") }</option>
+						}
+					</select>
+				}
+				<button type="submit" class="btn btn-primary">追加</button>
+			</div>
+			<div class="flex gap-2 mt-2">
+				<input type="text" name="description" placeholder="説明（任意）" class="input input-bordered input-sm flex-1"/>
+				<input type="date" name="dueDate" class="input input-bordered input-sm"/>
+			</div>
+		</div>
+	</form>
+}
+
+templ EditForm(record *core.Record, categories []*core.Record, csrfToken string) {
+	<div class="todo-item card bg-base-100 shadow-sm mb-2 border-2 border-primary">
+		<form
+			hx-put={ fmt.Sprintf("/todos/%s", record.Id) }
+			hx-target="closest .todo-item"
+			hx-swap="outerHTML"
+			hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, csrfToken) }
+			class="card-body p-4"
+		>
+			<div class="flex gap-2">
+				<input type="text" name="title" value={ record.GetString("title") } required class="input input-bordered flex-1"/>
+				<select name="priority" class="select select-bordered">
+					<option value="">優先度</option>
+					<option value="low" selected?={ record.GetString("priority") == "low" }>低</option>
+					<option value="medium" selected?={ record.GetString("priority") == "medium" }>中</option>
+					<option value="high" selected?={ record.GetString("priority") == "high" }>高</option>
+				</select>
+			</div>
+			<div class="flex gap-2 mt-2">
+				<input type="text" name="description" value={ record.GetString("description") } placeholder="説明" class="input input-bordered input-sm flex-1"/>
+				<input type="date" name="dueDate" value={ record.GetString("dueDate") } class="input input-bordered input-sm"/>
+				if len(categories) > 0 {
+					<select name="category" class="select select-bordered select-sm">
+						<option value="">カテゴリ</option>
+						for _, cat := range categories {
+							<option value={ cat.Id } selected?={ record.GetString("category") == cat.Id }>{ cat.GetString("name") }</option>
+						}
+					</select>
+				}
+			</div>
+			<div class="flex gap-2 mt-2">
+				<button type="submit" class="btn btn-primary btn-sm">保存</button>
+				<button
+					type="button"
+					class="btn btn-ghost btn-sm"
+					hx-get={ fmt.Sprintf("/todos/%s", record.Id) }
+					hx-target="closest .todo-item"
+					hx-swap="outerHTML"
+				>
+					キャンセル
+				</button>
+			</div>
+		</form>
+	</div>
+}

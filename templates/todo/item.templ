@@ -1,0 +1,88 @@
+package todo
+
+import (
+	"fmt"
+	"github.com/pocketbase/pocketbase/core"
+)
+
+templ Item(record *core.Record, csrfToken string) {
+	<div class={ "todo-item card bg-base-100 shadow-sm mb-2", templ.KV("opacity-50", record.GetBool("done")) }>
+		<div class="card-body p-4 flex-row items-center gap-3">
+			<input
+				type="checkbox"
+				class="checkbox checkbox-primary"
+				if record.GetBool("done") {
+					checked
+				}
+				hx-patch={ fmt.Sprintf("/todos/%s/toggle", record.Id) }
+				hx-target="closest .todo-item"
+				hx-swap="outerHTML"
+				hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, csrfToken) }
+			/>
+			<div class="flex-1">
+				<div class="flex items-center gap-2">
+					<span class={ templ.KV("line-through", record.GetBool("done")) }>
+						{ record.GetString("title") }
+					</span>
+					if record.GetString("priority") != "" {
+						<span class={ "badge badge-sm", priorityBadgeClass(record.GetString("priority")) }>
+							{ priorityLabel(record.GetString("priority")) }
+						</span>
+					}
+				</div>
+				if record.GetString("description") != "" {
+					<p class="text-sm text-base-content/60 mt-1">{ record.GetString("description") }</p>
+				}
+				if record.GetString("dueDate") != "" {
+					<span class="badge badge-outline badge-sm mt-1">{ record.GetString("dueDate") }</span>
+				}
+			</div>
+			<div class="flex gap-1">
+				<button
+					class="btn btn-ghost btn-sm"
+					hx-get={ fmt.Sprintf("/todos/%s/edit", record.Id) }
+					hx-target="closest .todo-item"
+					hx-swap="outerHTML"
+				>
+					✏️
+				</button>
+				<button
+					class="btn btn-ghost btn-sm text-error"
+					hx-delete={ fmt.Sprintf("/todos/%s", record.Id) }
+					hx-target="closest .todo-item"
+					hx-swap="delete"
+					hx-confirm="本当に削除しますか？"
+					hx-headers={ fmt.Sprintf(`{"X-CSRF-Token":"%s"}`, csrfToken) }
+				>
+					🗑️
+				</button>
+			</div>
+		</div>
+	</div>
+}
+
+func priorityBadgeClass(priority string) string {
+	switch priority {
+	case "high":
+		return "badge-error"
+	case "medium":
+		return "badge-warning"
+	case "low":
+		return "badge-info"
+	default:
+		return ""
+	}
+}
+
+func priorityLabel(priority string) string {
+	switch priority {
+	case "high":
+		return "高"
+	case "medium":
+		return "中"
+	case "low":
+		return "低"
+	default:
+		return ""
+	}
+}

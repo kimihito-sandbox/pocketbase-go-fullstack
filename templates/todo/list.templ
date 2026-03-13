@@ -1,0 +1,39 @@
+package todo
+
+import (
+	"github.com/olivere/vite"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/kimihito-sandbox/pocketbase-go-fullstack/templates/layouts"
+)
+
+templ ListPage(viteFragment *vite.Fragment, user *core.Record, todos []*core.Record, categories []*core.Record, csrfToken, currentCategory, currentSort string, showDone bool) {
+	@layouts.Base(viteFragment, "ToDo一覧") {
+		<div class="navbar bg-base-100 rounded-box shadow-sm mb-4">
+			<div class="flex-1">
+				<span class="text-xl font-bold">📝 ToDo</span>
+			</div>
+			<div class="flex-none gap-2">
+				<span class="text-sm">{ user.GetString("name") }</span>
+				<button
+					class="btn btn-ghost btn-sm"
+					hx-post="/logout"
+					hx-headers={ `{"X-CSRF-Token":"` + csrfToken + `"}` }
+				>
+					ログアウト
+				</button>
+			</div>
+		</div>
+		@CreateForm(categories, csrfToken)
+		@Filter(categories, currentCategory, currentSort, showDone)
+		<div id="todo-list">
+			for _, t := range todos {
+				@Item(t, csrfToken)
+			}
+			if len(todos) == 0 {
+				<div class="text-center text-base-content/50 py-8">
+					タスクがありません。新しいタスクを追加しましょう！
+				</div>
+			}
+		</div>
+	}
+}
