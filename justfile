@@ -26,5 +26,8 @@ clean:
     rm -rf tmp pb_data frontend/dist
     find . -name "*_templ.go" -delete
 
+seed:
+    go run ./cmd/seed/main.go
+
 setup:
     cd frontend && pnpm install
