@@ -28,11 +28,6 @@ func (sm *SessionManager) CreateSession(userId string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	csrfToken, err := generateToken()
-	if err != nil {
-		return "", err
-	}
-
 	collection, err := sm.app.FindCollectionByNameOrId(SessionCollection)
 	if err != nil {
 		return "", err
@@ -42,7 +37,6 @@ func (sm *SessionManager) CreateSession(userId string) (string, error) {
 	record.Set("token", token)
 	record.Set("user", userId)
 	record.Set("expiresAt", time.Now().Add(SessionDuration))
-	record.Set("csrfToken", csrfToken)
 
 	if err := sm.app.Save(record); err != nil {
 		return "", err
@@ -123,16 +117,6 @@ func (sm *SessionManager) CleanupExpired() error {
 		}
 	}
 	return nil
-}
-
-func (sm *SessionManager) GetCSRFToken(token string) (string, error) {
-	session, err := sm.app.FindFirstRecordByFilter(
-		SessionCollection, "token = {:token}", dbx.Params{"token": token},
-	)
-	if err != nil {
-		return "", err
-	}
-	return session.GetString("csrfToken"), nil
 }
 
 func generateToken() (string, error) {
