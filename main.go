@@ -45,6 +45,14 @@ func main() {
 		}
 
 		sm := auth.NewSessionManager(app)
+		csrfKey, err := auth.LoadCSRFAuthKey()
+		if err != nil {
+			return err
+		}
+		if os.Getenv("CSRF_AUTH_KEY") == "" {
+			app.Logger().Warn("CSRF_AUTH_KEY not set, using random key (CSRF cookies will not survive restarts)")
+		}
+
 		authHandlers := auth.NewHandlers(sm, app, viteFragment)
 		todoHandlers := todo.NewHandlers(app, viteFragment)
 		catHandlers := category.NewHandlers(app)
@@ -74,25 +82,22 @@ func main() {
 		// Protected routes (require authentication)
 		protected := se.Router.Group("")
 		protected.BindFunc(auth.RequireAuth)
+		protected.BindFunc(auth.GorillaCSRFMiddleware(csrfKey, isDev, app.Logger()))
 
 		// Todo routes
 		protected.GET("/todos", todoHandlers.HandleList)
 		protected.GET("/todos/filter", todoHandlers.HandleFilter)
-
-		// Todo routes with CSRF
-		protectedCSRF := protected.Group("")
-		protectedCSRF.BindFunc(auth.CSRFMiddleware)
-		protectedCSRF.POST("/todos", todoHandlers.HandleCreate)
-		protectedCSRF.PATCH("/todos/{id}/toggle", todoHandlers.HandleToggle)
-		protectedCSRF.PUT("/todos/{id}", todoHandlers.HandleUpdate)
-		protectedCSRF.DELETE("/todos/{id}", todoHandlers.HandleDelete)
+		protected.POST("/todos", todoHandlers.HandleCreate)
+		protected.PATCH("/todos/{id}/toggle", todoHandlers.HandleToggle)
+		protected.PUT("/todos/{id}", todoHandlers.HandleUpdate)
+		protected.DELETE("/todos/{id}", todoHandlers.HandleDelete)
 		protected.GET("/todos/{id}", todoHandlers.HandleGetItem)
 		protected.GET("/todos/{id}/edit", todoHandlers.HandleEdit)
 
 		// Category routes
 		protected.GET("/categories", catHandlers.HandleList)
-		protectedCSRF.POST("/categories", catHandlers.HandleCreate)
-		protectedCSRF.DELETE("/categories/{id}", catHandlers.HandleDelete)
+		protected.POST("/categories", catHandlers.HandleCreate)
+		protected.DELETE("/categories/{id}", catHandlers.HandleDelete)
 
 		return se.Next()
 	})
