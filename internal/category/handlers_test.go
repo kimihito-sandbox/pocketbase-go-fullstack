@@ -21,7 +21,7 @@ func TestHandleCreate(t *testing.T) {
 	user := testutil.CreateTestUser(t, app, "cat-test@example.com", "password123456", "Cat User")
 	sm := auth.NewSessionManager(app)
 	token, _ := sm.CreateSession(user.Id)
-	csrfToken, _ := sm.GetCSRFToken(token)
+	csrfCookie, csrfToken := testutil.SetupCSRF(t)
 	h := category.NewHandlers(app)
 
 	scenario := tests.ApiScenario{
@@ -31,7 +31,7 @@ func TestHandleCreate(t *testing.T) {
 		Body:   strings.NewReader("name=Work&color=blue"),
 		Headers: map[string]string{
 			"Content-Type": "application/x-www-form-urlencoded",
-			"Cookie":       "session_id=" + token,
+			"Cookie":       "session_id=" + token + "; " + csrfCookie,
 			"X-CSRF-Token": csrfToken,
 		},
 		ExpectedStatus: 201,
@@ -41,6 +41,7 @@ func TestHandleCreate(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.POST("/categories", h.HandleCreate)
 		},
 		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
@@ -59,7 +60,6 @@ func TestHandleDelete_ClearsTodoReferences(t *testing.T) {
 
 	user := testutil.CreateTestUser(t, app, "cat-del@example.com", "password123456", "Cat User")
 
-	// Create category
 	catCol, _ := app.FindCollectionByNameOrId("categories")
 	cat := core.NewRecord(catCol)
 	cat.Set("user", user.Id)
@@ -68,7 +68,6 @@ func TestHandleDelete_ClearsTodoReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Create todo with category
 	todoCol, _ := app.FindCollectionByNameOrId("todos")
 	td := core.NewRecord(todoCol)
 	td.Set("user", user.Id)
@@ -80,7 +79,7 @@ func TestHandleDelete_ClearsTodoReferences(t *testing.T) {
 
 	sm := auth.NewSessionManager(app)
 	token, _ := sm.CreateSession(user.Id)
-	csrfToken, _ := sm.GetCSRFToken(token)
+	csrfCookie, csrfToken := testutil.SetupCSRF(t)
 	h := category.NewHandlers(app)
 
 	scenario := tests.ApiScenario{
@@ -88,7 +87,7 @@ func TestHandleDelete_ClearsTodoReferences(t *testing.T) {
 		Method: http.MethodDelete,
 		URL:    "/categories/" + cat.Id,
 		Headers: map[string]string{
-			"Cookie":       "session_id=" + token,
+			"Cookie":       "session_id=" + token + "; " + csrfCookie,
 			"X-CSRF-Token": csrfToken,
 		},
 		ExpectedStatus: 200,
@@ -98,15 +97,14 @@ func TestHandleDelete_ClearsTodoReferences(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.DELETE("/categories/{id}", h.HandleDelete)
 		},
 		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
-			// Verify category is deleted
 			_, err := app.FindRecordById("categories", cat.Id)
 			if err == nil {
 				t.Fatal("expected category to be deleted")
 			}
-			// Verify todo's category reference is cleared
 			updatedTodo, _ := app.FindRecordById("todos", td.Id)
 			if updatedTodo.GetString("category") != "" {
 				t.Fatal("expected todo's category to be cleared")
