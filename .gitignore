@@ -4,3 +4,4 @@ frontend/dist/
 frontend/node_modules/
 *_templ.go
 tmp/
+.playwright-mcp
