@@ -61,7 +61,11 @@ func GorillaCSRFMiddleware(authKey []byte, isDev bool, logger *slog.Logger) func
 			e.Request = r // gorilla/csrf embeds token in r's context
 			nextErr = e.Next()
 		}))
-		handler.ServeHTTP(e.Response, e.Request)
+		r := e.Request
+		if isDev {
+			r = gorillacsrf.PlaintextHTTPRequest(r)
+		}
+		handler.ServeHTTP(e.Response, r)
 		return nextErr
 	}
 }
