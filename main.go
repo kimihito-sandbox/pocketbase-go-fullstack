@@ -11,6 +11,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 
 	"github.com/kimihito-sandbox/pocketbase-go-fullstack/templates/layouts"
+
+	_ "github.com/kimihito-sandbox/pocketbase-go-fullstack/migrations"
 )
 
 func main() {
