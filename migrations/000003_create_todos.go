@@ -28,6 +28,8 @@ func init() {
 			&core.DateField{Name: "dueDate"},
 			&core.RelationField{Name: "category", CollectionId: categoriesCollection.Id},
 			&core.NumberField{Name: "position"},
+			&core.AutodateField{Name: "created", OnCreate: true},
+			&core.AutodateField{Name: "updated", OnCreate: true, OnUpdate: true},
 		)
 
 		rule := "user = @request.auth.id"

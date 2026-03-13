@@ -19,6 +19,8 @@ func init() {
 			&core.TextField{Name: "name", Required: true},
 			&core.TextField{Name: "color"},
 			&core.NumberField{Name: "position"},
+			&core.AutodateField{Name: "created", OnCreate: true},
+			&core.AutodateField{Name: "updated", OnCreate: true, OnUpdate: true},
 		)
 
 		rule := "user = @request.auth.id"
