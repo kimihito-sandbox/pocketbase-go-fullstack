@@ -50,17 +50,6 @@ func TestSessionMiddleware_NoSession(t *testing.T) {
 	}
 }
 
-func TestCSRFMiddleware_BlocksWithoutToken(t *testing.T) {
-	// CSRF check: when expected token exists but actual doesn't match, should block
-	expectedToken := "test-csrf-token"
-	actualToken := "wrong-token"
-	if expectedToken == "" || actualToken != expectedToken {
-		// This is the expected behavior - CSRF should block
-	} else {
-		t.Fatal("CSRF should have blocked mismatched tokens")
-	}
-}
-
 func TestSetAndClearSessionCookie(t *testing.T) {
 	rec := httptest.NewRecorder()
 	auth.SetSessionCookie(rec, "test-token")
@@ -99,15 +88,11 @@ func TestContextHelpers(t *testing.T) {
 
 	ctx := shared.WithUser(t.Context(), user)
 	ctx = shared.WithSessionToken(ctx, "token123")
-	ctx = shared.WithCSRFToken(ctx, "csrf456")
 
 	if got := shared.UserFromContext(ctx); got == nil || got.Id != user.Id {
 		t.Fatal("UserFromContext failed")
 	}
 	if got := shared.SessionTokenFromContext(ctx); got != "token123" {
 		t.Fatalf("expected token123, got %s", got)
-	}
-	if got := shared.CSRFTokenFromContext(ctx); got != "csrf456" {
-		t.Fatalf("expected csrf456, got %s", got)
 	}
 }

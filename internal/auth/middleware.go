@@ -29,10 +29,8 @@ func SessionMiddleware(sm *SessionManager) func(e *core.RequestEvent) error {
 			SetSessionCookie(e.Response, cookie.Value)
 		}
 
-		csrfToken, _ := sm.GetCSRFToken(cookie.Value)
 		ctx := shared.WithUser(e.Request.Context(), user)
 		ctx = shared.WithSessionToken(ctx, cookie.Value)
-		ctx = shared.WithCSRFToken(ctx, csrfToken)
 		e.Request = e.Request.WithContext(ctx)
 
 		return e.Next()
@@ -51,20 +49,6 @@ func RequireAuth(e *core.RequestEvent) error {
 func RedirectIfAuth(e *core.RequestEvent) error {
 	if shared.UserFromContext(e.Request.Context()) != nil {
 		return e.Redirect(http.StatusFound, "/todos")
-	}
-	return e.Next()
-}
-
-// CSRFMiddleware validates the X-CSRF-Token header on state-changing requests.
-func CSRFMiddleware(e *core.RequestEvent) error {
-	method := e.Request.Method
-	if method == "GET" || method == "HEAD" || method == "OPTIONS" {
-		return e.Next()
-	}
-	expected := shared.CSRFTokenFromContext(e.Request.Context())
-	actual := e.Request.Header.Get("X-CSRF-Token")
-	if expected == "" || actual != expected {
-		return e.ForbiddenError("Forbidden", nil)
 	}
 	return e.Next()
 }
