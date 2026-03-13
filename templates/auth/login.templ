@@ -1,0 +1,39 @@
+package auth
+
+import "github.com/olivere/vite"
+import "github.com/kimihito-sandbox/pocketbase-go-fullstack/templates/layouts"
+
+templ LoginPage(viteFragment *vite.Fragment, errMsg string) {
+	@layouts.Base(viteFragment, "ログイン") {
+		<div class="flex justify-center mt-16">
+			<div class="card bg-base-100 shadow-xl w-full max-w-md">
+				<div class="card-body">
+					<h2 class="card-title justify-center text-2xl">ログイン</h2>
+					<div id="login-error">
+						if errMsg != "" {
+							<div class="alert alert-error mt-2">{ errMsg }</div>
+						}
+					</div>
+					<form hx-post="/login" hx-target="#login-error" hx-swap="innerHTML" class="space-y-4 mt-4">
+						<div class="form-control">
+							<label class="label" for="email"><span class="label-text">メールアドレス</span></label>
+							<input type="email" name="email" id="email" required class="input input-bordered w-full"/>
+						</div>
+						<div class="form-control">
+							<label class="label" for="password"><span class="label-text">パスワード</span></label>
+							<input type="password" name="password" id="password" required class="input input-bordered w-full"/>
+						</div>
+						<button type="submit" class="btn btn-primary w-full">ログイン</button>
+					</form>
+					<p class="text-center mt-4">
+						アカウントをお持ちでない方は<a href="/register" class="link link-primary">登録</a>
+					</p>
+				</div>
+			</div>
+		</div>
+	}
+}
+
+templ LoginError(errMsg string) {
+	<div class="alert alert-error mt-2">{ errMsg }</div>
+}

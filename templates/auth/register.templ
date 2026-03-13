@@ -1,0 +1,43 @@
+package auth
+
+import "github.com/olivere/vite"
+import "github.com/kimihito-sandbox/pocketbase-go-fullstack/templates/layouts"
+
+templ RegisterPage(viteFragment *vite.Fragment, errMsg string) {
+	@layouts.Base(viteFragment, "登録") {
+		<div class="flex justify-center mt-16">
+			<div class="card bg-base-100 shadow-xl w-full max-w-md">
+				<div class="card-body">
+					<h2 class="card-title justify-center text-2xl">アカウント登録</h2>
+					<div id="register-error">
+						if errMsg != "" {
+							<div class="alert alert-error mt-2">{ errMsg }</div>
+						}
+					</div>
+					<form hx-post="/register" hx-target="#register-error" hx-swap="innerHTML" class="space-y-4 mt-4">
+						<div class="form-control">
+							<label class="label" for="name"><span class="label-text">名前</span></label>
+							<input type="text" name="name" id="name" required class="input input-bordered w-full"/>
+						</div>
+						<div class="form-control">
+							<label class="label" for="email"><span class="label-text">メールアドレス</span></label>
+							<input type="email" name="email" id="email" required class="input input-bordered w-full"/>
+						</div>
+						<div class="form-control">
+							<label class="label" for="password"><span class="label-text">パスワード</span></label>
+							<input type="password" name="password" id="password" required minlength="10" class="input input-bordered w-full"/>
+						</div>
+						<div class="form-control">
+							<label class="label" for="passwordConfirm"><span class="label-text">パスワード（確認）</span></label>
+							<input type="password" name="passwordConfirm" id="passwordConfirm" required minlength="10" class="input input-bordered w-full"/>
+						</div>
+						<button type="submit" class="btn btn-primary w-full">登録</button>
+					</form>
+					<p class="text-center mt-4">
+						すでにアカウントをお持ちの方は<a href="/login" class="link link-primary">ログイン</a>
+					</p>
+				</div>
+			</div>
+		</div>
+	}
+}
