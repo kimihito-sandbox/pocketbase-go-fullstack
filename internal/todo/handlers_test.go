@@ -24,10 +24,10 @@ func TestHandleList(t *testing.T) {
 	h := todo.NewHandlers(app, nil)
 
 	scenario := tests.ApiScenario{
-		Name:           "list page renders",
-		Method:         http.MethodGet,
-		URL:            "/todos",
-		ExpectedStatus: 200,
+		Name:            "list page renders",
+		Method:          http.MethodGet,
+		URL:             "/todos",
+		ExpectedStatus:  200,
 		ExpectedContent: []string{"ToDo"},
 		TestAppFactory: func(t testing.TB) *tests.TestApp {
 			return app
@@ -35,6 +35,7 @@ func TestHandleList(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.GET("/todos", h.HandleList)
 		},
 		Headers: map[string]string{
@@ -51,7 +52,7 @@ func TestHandleCreate(t *testing.T) {
 	user := testutil.CreateTestUser(t, app, "todo-create@example.com", "password123456", "Todo User")
 	sm := auth.NewSessionManager(app)
 	token, _ := sm.CreateSession(user.Id)
-	csrfToken, _ := sm.GetCSRFToken(token)
+	csrfCookie, csrfToken := testutil.SetupCSRF(t)
 	h := todo.NewHandlers(app, nil)
 
 	scenario := tests.ApiScenario{
@@ -61,7 +62,7 @@ func TestHandleCreate(t *testing.T) {
 		Body:   strings.NewReader("title=Test+Todo&priority=high"),
 		Headers: map[string]string{
 			"Content-Type": "application/x-www-form-urlencoded",
-			"Cookie":       "session_id=" + token,
+			"Cookie":       "session_id=" + token + "; " + csrfCookie,
 			"X-CSRF-Token": csrfToken,
 		},
 		ExpectedStatus:  200,
@@ -72,10 +73,10 @@ func TestHandleCreate(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.POST("/todos", h.HandleCreate)
 		},
 		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
-			// Verify todo was created in DB
 			records, err := app.FindRecordsByFilter("todos", "title = 'Test Todo'", "", 0, 0)
 			if err != nil || len(records) == 0 {
 				t.Fatal("expected todo to be created in DB")
@@ -92,9 +93,8 @@ func TestHandleToggle(t *testing.T) {
 	user := testutil.CreateTestUser(t, app, "todo-toggle@example.com", "password123456", "Todo User")
 	sm := auth.NewSessionManager(app)
 	token, _ := sm.CreateSession(user.Id)
-	csrfToken, _ := sm.GetCSRFToken(token)
+	csrfCookie, csrfToken := testutil.SetupCSRF(t)
 
-	// Create a todo
 	collection, _ := app.FindCollectionByNameOrId("todos")
 	record := core.NewRecord(collection)
 	record.Set("user", user.Id)
@@ -111,7 +111,7 @@ func TestHandleToggle(t *testing.T) {
 		Method: http.MethodPatch,
 		URL:    "/todos/" + record.Id + "/toggle",
 		Headers: map[string]string{
-			"Cookie":       "session_id=" + token,
+			"Cookie":       "session_id=" + token + "; " + csrfCookie,
 			"X-CSRF-Token": csrfToken,
 		},
 		ExpectedStatus:  200,
@@ -122,6 +122,7 @@ func TestHandleToggle(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.PATCH("/todos/{id}/toggle", h.HandleToggle)
 		},
 		AfterTestFunc: func(t testing.TB, app *tests.TestApp, res *http.Response) {
@@ -141,7 +142,6 @@ func TestHandleDelete_Forbidden(t *testing.T) {
 	owner := testutil.CreateTestUser(t, app, "todo-owner@example.com", "password123456", "Owner")
 	other := testutil.CreateTestUser(t, app, "todo-other@example.com", "password123456", "Other")
 
-	// Create todo owned by owner
 	collection, _ := app.FindCollectionByNameOrId("todos")
 	record := core.NewRecord(collection)
 	record.Set("user", owner.Id)
@@ -152,7 +152,7 @@ func TestHandleDelete_Forbidden(t *testing.T) {
 
 	sm := auth.NewSessionManager(app)
 	otherToken, _ := sm.CreateSession(other.Id)
-	otherCSRF, _ := sm.GetCSRFToken(otherToken)
+	csrfCookie, csrfToken := testutil.SetupCSRF(t)
 	h := todo.NewHandlers(app, nil)
 
 	scenario := tests.ApiScenario{
@@ -160,8 +160,8 @@ func TestHandleDelete_Forbidden(t *testing.T) {
 		Method: http.MethodDelete,
 		URL:    "/todos/" + record.Id,
 		Headers: map[string]string{
-			"Cookie":       "session_id=" + otherToken,
-			"X-CSRF-Token": otherCSRF,
+			"Cookie":       "session_id=" + otherToken + "; " + csrfCookie,
+			"X-CSRF-Token": csrfToken,
 		},
 		ExpectedStatus:  403,
 		ExpectedContent: []string{"Forbidden"},
@@ -171,6 +171,7 @@ func TestHandleDelete_Forbidden(t *testing.T) {
 		DisableTestAppCleanup: true,
 		BeforeTestFunc: func(t testing.TB, app *tests.TestApp, e *core.ServeEvent) {
 			e.Router.BindFunc(auth.SessionMiddleware(sm))
+			e.Router.BindFunc(auth.GorillaCSRFMiddleware(testutil.TestCSRFAuthKey, true, app.Logger()))
 			e.Router.DELETE("/todos/{id}", h.HandleDelete)
 		},
 	}
