@@ -3,6 +3,7 @@ package todo
 import (
 	"net/http"
 
+	gorillacsrf "github.com/gorilla/csrf"
 	"github.com/olivere/vite"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/dbx"
@@ -23,7 +24,7 @@ func NewHandlers(app core.App, vf *vite.Fragment) *Handlers {
 
 func (h *Handlers) HandleList(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 
 	category := e.Request.URL.Query().Get("category")
 	sort := e.Request.URL.Query().Get("sort")
@@ -47,7 +48,7 @@ func (h *Handlers) wrapTodoRecord(record *core.Record) *models.Todos {
 
 func (h *Handlers) HandleFilter(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 
 	category := e.Request.URL.Query().Get("category")
 	sort := e.Request.URL.Query().Get("sort")
@@ -70,7 +71,7 @@ func (h *Handlers) HandleFilter(e *core.RequestEvent) error {
 
 func (h *Handlers) HandleCreate(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 
 	if err := e.Request.ParseForm(); err != nil {
 		return e.BadRequestError("Invalid request", nil)
@@ -100,7 +101,7 @@ func (h *Handlers) HandleCreate(e *core.RequestEvent) error {
 
 func (h *Handlers) HandleToggle(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 	id := e.Request.PathValue("id")
 
 	record, err := h.app.FindRecordById("todos", id)
@@ -122,7 +123,7 @@ func (h *Handlers) HandleToggle(e *core.RequestEvent) error {
 
 func (h *Handlers) HandleUpdate(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 	id := e.Request.PathValue("id")
 
 	record, err := h.app.FindRecordById("todos", id)
@@ -176,7 +177,7 @@ func (h *Handlers) HandleDelete(e *core.RequestEvent) error {
 
 func (h *Handlers) HandleGetItem(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 	id := e.Request.PathValue("id")
 
 	record, err := h.app.FindRecordById("todos", id)
@@ -193,7 +194,7 @@ func (h *Handlers) HandleGetItem(e *core.RequestEvent) error {
 
 func (h *Handlers) HandleEdit(e *core.RequestEvent) error {
 	user := shared.UserFromContext(e.Request.Context())
-	csrfToken := shared.CSRFTokenFromContext(e.Request.Context())
+	csrfToken := gorillacsrf.Token(e.Request)
 	id := e.Request.PathValue("id")
 
 	record, err := h.app.FindRecordById("todos", id)
