@@ -3,7 +3,8 @@ tmp_dir = "tmp"
 
 [build]
   cmd = "go tool templ generate && go build -tags dev -o ./tmp/server ."
-  bin = "./tmp/server serve --dev"
+  bin = "./tmp/server"
+  args_bin = ["serve", "--dev"]
   delay = 1000
   include_ext = ["go", "templ"]
   exclude_regex = ["_templ\\.go$"]

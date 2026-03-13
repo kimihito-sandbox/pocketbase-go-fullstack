@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"io/fs"
 	"log"
 	"net/http"
@@ -21,11 +20,10 @@ import (
 
 func main() {
 	app := pocketbase.New()
-	isDev := flag.Bool("dev", false, "enable development mode")
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		var viteFS fs.FS
-		if *isDev {
+		if isDev {
 			viteFS = os.DirFS("frontend")
 		} else {
 			sub, err := fs.Sub(distFS, "frontend/dist")
@@ -37,7 +35,7 @@ func main() {
 
 		viteFragment, err := vite.HTMLFragment(vite.Config{
 			FS:           viteFS,
-			IsDev:        *isDev,
+			IsDev:        isDev,
 			ViteEntry:    "src/main.ts",
 			ViteURL:      "http://localhost:5173",
 			ViteTemplate: vite.VanillaTs,
